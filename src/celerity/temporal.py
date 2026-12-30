@@ -7,6 +7,7 @@
 # **************************************************************************************
 
 from datetime import datetime, timedelta, timezone
+from functools import cached_property
 from math import floor, pow
 from typing import Tuple
 from urllib.parse import urlencode
@@ -550,12 +551,13 @@ def get_ut1_utc_offset(when: datetime) -> float:
 
 
 class Time(datetime):
-    when: datetime
+    @cached_property
+    def when(self) -> datetime:
+        # On Python 3.11 datetime.replace() can bypass __new__.
+        return datetime.combine(self.date(), self.timetz())
 
     def __new__(cls, when: datetime):
-        cls.when = when
-
-        return super(Time, cls).__new__(
+        self = super(Time, cls).__new__(
             cls,
             when.year,
             when.month,
@@ -566,6 +568,8 @@ class Time(datetime):
             when.microsecond,
             tzinfo=timezone.utc,
         )
+        self.when = when
+        return self
 
     def at(self, when: datetime) -> "Time":
         """

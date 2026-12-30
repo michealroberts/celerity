@@ -118,3 +118,16 @@ def test_get_local_sidereal_time():
 
 
 # **************************************************************************************
+
+
+def test_at_keeps_the_original_time():
+    start = datetime(2021, 5, 14, tzinfo=timezone.utc)
+    midnight = Time(start)
+    noon = midnight.at(datetime(2021, 5, 14, 12, tzinfo=timezone.utc))
+
+    assert midnight.when == start
+    assert midnight.JD == 2459348.5
+    assert noon.JD == 2459349.0
+
+
+# **************************************************************************************
