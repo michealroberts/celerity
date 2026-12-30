@@ -6,7 +6,7 @@
 
 # **************************************************************************************
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from math import isclose
 
 from src.celerity.common import EquatorialCoordinate, GeographicCoordinate
@@ -180,6 +180,21 @@ def test_get_next_set():
     assert s["LST"] == 5.410159095756511
     assert s["GST"] == 15.774698695756513
     assert s["az"] == 180.08934814935486
+
+
+# **************************************************************************************
+
+
+def test_next_rise_and_set_use_the_utc_day():
+    # It is already 15 May at UTC+02:00, but still 14 May in UTC.
+    utc = datetime(2021, 5, 14, 23, 30, tzinfo=timezone.utc)
+    local = utc.astimezone(timezone(timedelta(hours=2)))
+    naive = utc.replace(tzinfo=None)
+
+    for event in (get_next_rise, get_next_set):
+        expected = event(utc, observer, betelgeuse)
+        assert event(local, observer, betelgeuse) == expected
+        assert event(naive, observer, betelgeuse) == expected
 
 
 # **************************************************************************************

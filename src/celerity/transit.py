@@ -258,6 +258,17 @@ def get_transit(
 # **************************************************************************************
 
 
+def _as_utc(date: datetime) -> datetime:
+    # The transit is computed for a UTC day. Use the same day for the
+    # comparison and for advancing to the next midnight.
+    if date.tzinfo is None:
+        return date.replace(tzinfo=timezone.utc)
+    return date.astimezone(tz=timezone.utc)
+
+
+# **************************************************************************************
+
+
 def get_next_rise(
     date: datetime,
     observer: GeographicCoordinate,
@@ -276,8 +287,6 @@ def get_next_rise(
     or True if the object is always above the horizon (circumpolar)
     for the observer.
     """
-    now = date
-
     # If the object is circumpolar, it never rises:
     if is_object_circumpolar(observer, target, horizon):
         return True
@@ -285,6 +294,8 @@ def get_next_rise(
     # # If the object is never visible, it never rises:
     if is_object_never_visible(observer, target, horizon):
         return False
+
+    date = _as_utc(date)
 
     # Get the transit parameters:
     transit = get_transit(observer, target)
@@ -307,7 +318,7 @@ def get_next_rise(
     rise = convert_greenwich_sidereal_time_to_universal_coordinate_time(date, GSTr)
 
     # If the rise is before the current time, then we know the next rise is tomorrow:
-    if rise < now.astimezone(tz=timezone.utc):
+    if rise < date:
         return get_next_rise(
             date.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1),
             observer,
@@ -344,8 +355,6 @@ def get_next_set(
     or False if the object is always above the horizon (circumpolar)
     for the observer.
     """
-    now = date
-
     # If the object is circumpolar, it never rises:
     if is_object_circumpolar(observer, target, horizon):
         return False
@@ -353,6 +362,8 @@ def get_next_set(
     # # If the object is never visible, it never rises:
     if is_object_never_visible(observer, target, horizon):
         return True
+
+    date = _as_utc(date)
 
     # Get the transit parameters:
     transit = get_transit(observer, target)
@@ -375,7 +386,7 @@ def get_next_set(
     set = convert_greenwich_sidereal_time_to_universal_coordinate_time(date, GSTs)
 
     # If the set is before the current time, then we know the next rise is tomorrow:
-    if set < now.astimezone(tz=timezone.utc):
+    if set < date:
         return get_next_set(
             date.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1),
             observer,
